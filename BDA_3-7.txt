@@ -1,0 +1,477 @@
+BDA
+
+aim: interactive data analysis with PySpark
+
+CODE:
+!pip install pyspark
+
+
+
+
+from pyspark.sql import SparkSession
+spark = SparkSession.builder \
+    .appName("Colab_Interactive_Analysis") \
+    .master("local[*]") \
+    .getOrCreate()
+sc = spark.sparkContext
+print(f"Spark version: {spark.version}")
+
+
+
+
+# 1. Create a list of numbers 
+data = [15, 30, 45, 60, 75]
+# 2. Distribute the data across the Spark cluster (create RDD) 
+rdd = sc.parallelize(data)
+# 3. Transformation: Subtract 5 from each number 
+transformed_rdd = rdd.map(lambda x: x - 5)
+# 4. Action: Bring the data back to the driver and print 
+print("Transformed Data:", transformed_rdd.collect())
+# 5. Action: Aggregate the data to find the maximum value 
+max_val = rdd.reduce(lambda a, b: a if a > b else b) 
+print("Maximum Value:", max_val)
+
+
+
+# 1. Create structured data (Rows of Student Name, Subject, and Score)
+students = [("Pransh","Math","85"),
+            ("Prisha","Science","92"),
+            ("Pranshul","Math","78"),
+            ("Pranshi","Science","95")]
+
+# 2. Convert to a DataFrame
+df = spark.createDataFrame(students, ["Student_Name", "Subject", "Score"])
+
+# 3. Show the schema and initial data
+print("Dataset Schema:")
+df.printSchema()
+df.show()
+
+# 4. Register the DataFrame as a temporary SQL table
+df.createOrReplaceTempView("student_scores")
+
+# 5. Execute an SQL query to find Science students scoring above 90
+print("Top Science Students:")
+sql_results = spark.sql("""SELECT Student_Name, Score FROM student_scores WHERE Subject = 'Science' AND Score > 90 ORDER BY Score DESC""")
+sql_results.show()
+
+
+
+
+spark.stop()
+print("Spark session successfully closed.") 
+
+
+
+
+
+-------------------------------------------------------------------------------------------------------------
+
+
+aim: spark DataFrames and ETL operations 
+
+CODE:
+!pip install pyspark
+
+
+from pyspark.sql import SparkSession
+from pyspark.sql. types import DoubleType, IntegerType
+from pyspark.sql.functions import (col, when, lit, round, avg, sum, count, to_date, upper, trim
+)
+spark = SparkSession.builder \
+.appName("Spark_DataFrame_ETL") \
+.master("local[*]") \
+.getOrCreate()
+print("SparkSession successfully initialized.")
+
+
+
+raw_data ="""txn_id,customer_name,category,unit_price,quantity,order_date
+TXN1001, alice smith ,Electronics,250.50,2,2026-01-10
+TXN1002,Bob Jones,Home,45.00,1,2026-01-11
+TXN1003,Charlie Brown,ELECTRONICS,,3,2026-01-12
+TXN1004,David Clark,Books,15.20,5,2026-01-12
+TXN1005, alice smith ,Electronics,250.50,2,2026-01-10
+TXN1006,Eve Adams,home,120.00,,2026-01-13
+TXN1007,Frank White,Toys,-10.00,1,2026-01-14
+TXN1008,,Books,12.50,2,2026-01-15
+"""
+with open("raw_sales.csv", "w") as f:
+ f.write(raw_data)
+
+# 2. Extract: Ingest into a Spark DataFrame with schema inference 
+
+df_raw=spark.read.csv("raw_sales.csv",header=True,inferSchema=True)
+print("Extracted Raw Schema:")
+df_raw.printSchema()
+
+print("Raw Data Preview:")
+df_raw.show(truncate=False)
+
+
+
+# 1. Deduplicate identical rows
+df_dedup = df_raw.dropDuplicates(["txn_id"])
+
+# 2. Drop records missing mandatory identifiers (e.g., customer_name)
+df_cleaned_id = df_dedup.dropna(subset=["customer_name"])
+
+# 3. Standardize text columns: trim spaces and uppercase categories
+df_standardized = df_cleaned_id \
+ .withColumn("customer_name", trim(col("customer_name"))) \
+    .withColumn("category", upper(trim(col("category"))))
+
+# 4. Filter out erroneous data (e.g., negative prices)
+df_valid_price = df_standardized.filter(col("unit_price") > 0)
+
+# 5. Impute missing numerical fields: default missing quantity to 1
+df_imputed = df_valid_price.fillna({"quantity": 1})
+
+# 6. Parse and cast order_date explicitly to DateType
+df_cleaned = df_imputed.withColumn("order_date", to_date(col("order_date"), "yyyy-MM-dd"))
+
+print(f"Record count after cleaning: {df_cleaned.count()}")
+df_cleaned.show(truncate=False)
+
+
+
+# 1. Calculate Gross Total: unit_price * quantity
+df_enriched = df_cleaned.withColumn( "gross_amount", round(col("unit_price") * col("quantity"), 2))
+# 2. Add dynamic business logic: Apply 10% discount for orders >= $100
+df_enriched = df_enriched.withColumn(  "discount_applied",   when(col("gross_amount") >= 100.0, round(col("gross_amount") * 0.10, 2))  .otherwise(lit(0.0)))
+
+# 3. Calculate Net Revenue
+
+df_enriched = df_enriched.withColumn(  "net_amount", round(col("gross_amount") - col("discount_applied"), 2))
+
+# 4. Categorize order priority based on basket value
+df_final_transformed = df_enriched.withColumn(  "order_tier",
+     when(col("net_amount") >= 300.0, "High Value")
+    .when(col("net_amount") >= 50.0, "Medium Value")
+    .otherwise("Low Value")
+)
+print("Transformed & Enriched Orders:")
+df_final_transformed.select(  "txn_id", "customer_name", "category", "gross_amount", "net_amount", "order_tier").show()
+
+
+
+category_summary = df_final_transformed.groupBy("category").agg(
+    count("txn_id").alias("total_transactions"),
+    sum("quantity").alias("units_sold"),
+    round(sum("net_amount"), 2).alias("total_net_revenue"),
+    round(avg("net_amount"), 2).alias("avg_order_value")
+).orderBy(col("total_net_revenue").desc())
+
+print("Category Aggregation Summary:")
+category_summary.show()
+
+
+
+# 1. Save detailed enriched data in Parquet format (partitioned by category)
+
+df_final_transformed.write \
+    .mode("overwrite") \
+    .partitionBy("category") \
+    .parquet("output/enriched_sales_parquet")
+
+# 2. Save aggregate results as a single coalesced CSV file
+
+category_summary.coalesce(1).write \
+    .mode("overwrite") \
+    .option("header", "true") \
+    .csv("output/category_summary_csv")
+
+print("ETL Load phase complete. Output written to 'output/' directory.")
+
+
+
+# Load back the partitioned Parquet files directly
+
+df_persisted = spark.read.parquet("output/enriched_sales_parquet")
+print("Persisted Data Verification Schema:")
+df_persisted.printSchema()
+print("Persisted Records:")
+df_persisted.select("txn_id", "category", "net_amount", "order_tier").show()
+
+# Free resources
+spark.stop()
+print("SparkSession stopped.")
+
+
+
+-----------------------------------------------------------------------------------------------------------
+
+
+
+aim: spark machine learning with MLlib
+
+
+CODE:
+!pip install pyspark
+
+
+from pyspark.sql import SparkSession
+spark = SparkSession.builder \
+.appName("Spark_MLlib_Tasks") \
+.master("local[*]") \
+.getOrCreate()
+print("SparkSession successfully initialized for MLlib.")
+
+
+
+from pyspark.ml.feature import VectorAssembler
+sample_data = [(1, 22, 40000), (3, 25, 60000), (5, 28, 80000)]
+df_sample = spark.createDataFrame(sample_data, ["Experience", "Age", "Salary"])
+
+assembler = VectorAssembler(inputCols=["Experience", "Age"], outputCol="features")
+df_assembled = assembler.transform(df_sample)
+print("Notice the new 'features' column:")
+df_assembled.show(truncate=False)
+
+
+
+from pyspark.ml.regression import LinearRegression
+reg_data = [
+    (1.0, 60.0, 45000.0), (2.0, 70.0, 50000.0),
+    (3.0, 75.0, 60000.0), (5.0, 80.0, 80000.0),
+    (8.0, 90.0, 110000.0), (10.0, 95.0, 135000.0)
+]
+df_reg = spark.createDataFrame(reg_data, ["Experience_Yrs", "Performance_Score", "Salary"])
+
+reg_assembler = VectorAssembler(   inputCols=["Experience_Yrs", "Performance_Score"],  outputCol="features")
+df_reg_features = reg_assembler.transform(df_reg)
+
+lr = LinearRegression(featuresCol="features", labelCol="Salary")
+lr_model = lr.fit(df_reg_features)
+
+print(f"Model Coefficients (Weights): {lr_model.coefficients}")
+print(f"Model Intercept: {lr_model.intercept}")
+print(f"Model R-Squared (Accuracy): {lr_model.summary.r2}")
+predictions = lr_model.transform(df_reg_features)
+predictions.select("Experience_Yrs", "Salary", "prediction").show()
+
+
+
+from pyspark.ml.classification import LogisticRegression
+class_data = [
+    (22, 20.0, 1), (25, 25.0, 1), (45, 80.0, 0),
+    (50, 100.0, 0), (23, 15.0, 1), (40, 85.0, 0)
+]
+df_class = spark.createDataFrame(class_data, ["Age", "Monthly_Spend", "Churn"])
+
+class_assembler = VectorAssembler(inputCols=["Age", "Monthly_Spend"], outputCol="features")
+df_class_features = class_assembler.transform(df_class)
+
+train_data, test_data = df_class_features.randomSplit([0.8, 0.2], seed=42)
+
+log_reg = LogisticRegression(featuresCol="features", labelCol="Churn")
+log_reg_model = log_reg.fit(train_data)
+
+test_predictions = log_reg_model.transform(test_data)
+print("Classification Predictions:")
+test_predictions.select("Age", "Monthly_Spend", "Churn", "prediction", "probability").show()
+
+
+
+from pyspark.ml.clustering import KMeans
+cluster_data = [
+    (15.0, 39.0), (15.0, 81.0), (16.0, 6.0), (16.0, 77.0),
+    (80.0, 85.0), (85.0, 90.0), (90.0, 80.0), (88.0, 88.0),
+    (85.0, 10.0), (90.0, 15.0), (88.0, 12.0), (95.0, 10.0)  ]
+df_cluster = spark.createDataFrame(cluster_data, ["Annual_Income", "Spending_Score"])
+cluster_assembler = VectorAssembler(inputCols=["Annual_Income", "Spending_Score"], outputCol="features")
+df_cluster_features = cluster_assembler.transform(df_cluster)
+
+kmeans = KMeans(featuresCol="features", k=3, seed=1)
+kmeans_model = kmeans.fit(df_cluster_features)
+
+centers = kmeans_model.clusterCenters()
+print("Cluster Centers (Income, Spending Score):")
+for center in centers:
+    print(center)
+segmented_customers = kmeans_model.transform(df_cluster_features)
+print("\nCustomer Segmentation Results:")
+segmented_customers.select("Annual_Income", "Spending_Score", "prediction").show()
+
+#Stop Spark session
+spark.stop()
+print("Session Stop")
+
+
+
+------------------------------------------------------------------------------------------------------------
+
+
+
+aim: distributed data processing with apache pig
+
+
+CODE:
+
+import os
+import subprocess
+
+# 1. Download Apache Pig 0.17.0
+!wget -q https://downloads.apache.org/pig/pig-0.17.0/pig-0.17.0.tar.gz
+
+# 2. Extract the downloaded file (silently)
+!tar -xzf pig-0.17.0.tar.gz
+
+# 3. Locate Java path dynamically
+try:
+    # Find the path of the java executable and resolve symlinks
+    java_bin_path = subprocess.check_output("readlink -f $(which java)", shell=True).decode('utf-8').strip()
+    # JAVA_HOME is the parent directory of the bin folder containing java
+    java_home = java_bin_path.split('/bin/java')[0]
+    os.environ['JAVA_HOME'] = java_home
+    print(f"Detected JAVA_HOME: {java_home}")
+except Exception as e:
+    print(f"Error finding Java path: {e}")
+    # Fallback default
+    os.environ['JAVA_HOME'] = '/usr/lib/jvm/java-11-openjdk-amd64'
+
+# 4. Set Environment Variables for the Colab session
+os.environ['PIG_HOME'] = '/content/pig-0.17.0'
+os.environ['PATH'] = os.environ['PATH'] + ':/content/pig-0.17.0/bin'
+
+# 5. Verify the installation
+!pig -version
+
+
+
+
+
+raw_data = """1,Alice,New York,Electronics,500.50
+2,Bob,London,Clothing,45.00
+3,Charlie,New York,Electronics,1200.00
+4,David,Tokyo,Home,300.00
+5,Eve,London,Electronics,800.00
+6,Frank,Tokyo,Clothing,55.50
+7,Grace,New York,Home,150.00
+8,Heidi,London,Electronics,50.00"""
+
+with open("sales_data.csv", "w") as file:
+    file.write(raw_data)
+print("sales_data.csv created successfully.")
+
+
+
+
+
+
+pig_script = """
+-- 1. LOAD: Read the CSV file and define the schema
+raw_sales = LOAD 'sales_data.csv' USING PigStorage(',')
+            AS (tx_id:int, customer:chararray, city:chararray, category:chararray, amount:float);
+-- 2. FILTER: Keep only transactions strictly greater than $100
+high_value_sales = FILTER raw_sales BY amount > 100.0;
+
+-- 3. GROUP: Group the data by the 'category' column
+-- This creates a structure like: (Electronics, {(1,Alice...), (3,Charlie...), (5,Eve...)})
+grouped_by_category = GROUP high_value_sales BY category;
+
+-- 4. FOREACH GENERATE: Iterate through the groups to calculate the total sum
+-- 'group' is a reserved keyword in Pig that refers to the column you grouped by
+category_revenue = FOREACH grouped_by_category GENERATE group AS category, SUM(high_value_sales.amount) AS total_revenue;
+
+-- 5. STORE: Save the final aggregated results back to the file system
+STORE category_revenue INTO 'output_revenue' USING PigStorage(',');
+"""
+with open("analytics.pig", "w") as file:
+    file.write(pig_script)
+
+print("analytics.pig created successfully.")
+
+
+
+
+
+
+# Remove the output directory if it already exists from a previous run
+!rm -rf output_revenue
+
+# Execute Pig in local mode
+!pig -x local analytics.pig
+
+
+
+
+
+print("Files generated by Pig:")
+!ls output_revenue
+print("\n--- Final Aggregated Results ---")
+!cat output_revenue/part-r-00000
+
+
+------------------------------------------------------------------------------------------------------------------
+
+
+
+aim: real time stream processing with apache flink
+
+
+
+For This Practical ,we require to download Apache-PyFlink But Our Latest version(python 3.13) is not compatible for installing Flink in Collab , SO change the runtime Version of python in the Collab To run this practical only 
+Use a Python 3.12 environment for PyFlink
+Go to the Runtime -> Change Runtime Tpye -> select Runtime Version (2026.01) -> Save 
+
+
+!python --version
+
+
+!apt-get install -y openjdk-11-jdk-headless -qq > /dev/null
+
+
+
+import os
+os.environ["JAVA_HOME"] = "/usr/lib/jvm/java-11-openjdk-amd64"
+
+
+
+!pip install apache-flink
+
+
+from pyflink.datastream import StreamExecutionEnvironment
+from pyflink.common.typeinfo import Types
+# 1. Get the streaming execution environment
+env = StreamExecutionEnvironment.get_execution_environment()
+# 2. Set parallelism to 1 so the print outputs appear in sequential order
+env.set_parallelism(1)
+print("Flink StreamExecutionEnvironment initialized successfully.")
+# Simulated streaming IoT data: (Sensor_ID, Temperature_Celsius, Timestamp)
+sensor_data = [
+    ("Sensor_A", 22.5, "10:00:01"), ("Sensor_B", 35.2, "10:00:02"),
+    ("Sensor_A", 23.0, "10:00:03"),
+    ("Sensor_C", 42.1, "10:00:04"),  # Anomaly!
+    ("Sensor_B", 34.8, "10:00:05"),
+    ("Sensor_A", 45.0, "10:00:06"),  # Anomaly!
+    ("Sensor_C", 21.0, "10:00:07")
+]
+# Convert the Python list into a Flink DataStream
+data_stream = env.from_collection(sensor_data)
+print("DataStream source created.")
+
+
+
+
+
+# 1. FILTER: Keep only the records where Temperature (index 1) is strictly > 40.0
+anomalies = data_stream.filter(lambda record: record[1] > 40.0)
+# 2. MAP: Transform the raw tuple into a human-readable alert string
+# We explicitly define the output type as a String
+alerts = anomalies.map(
+    lambda record: f"CRITICAL ALERT: {record[0]} hit {record[1]}°C at {record[2]}",
+    output_type=Types.STRING()
+)
+print("Transformations applied. The pipeline is ready to run.")
+
+
+
+
+with alerts.execute_and_collect() as results:
+    for alert in results:
+        print(alert)
+
+
+
+------------------------------------------------------------------------------------------------------------
