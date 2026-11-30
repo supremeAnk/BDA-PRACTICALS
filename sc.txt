@@ -1,0 +1,978 @@
+SC
+
+aim:  write a program to implement fuzzy operations: union, intersection, complement, algebric sum, algebric product,  cartesian product
+
+
+CODE:
+# Define fuzzy sets A and B
+# These are represented as dictionaries: element -> membership value
+A = {'x1': 0.2, 'x2': 0.7, 'x3': 1.0}
+B = {'x1': 0.5, 'x2': 0.4, 'x3': 0.9}
+
+def fuzzy_union(A, B):
+    return {x: max(A[x], B[x]) for x in A}
+
+def fuzzy_intersection(A, B):
+    return {x: min(A[x], B[x]) for x in A}
+
+def fuzzy_complement(A):
+    return {x: 1 - A[x] for x in A}
+
+def fuzzy_algebraic_sum(A, B):
+    return {x: A[x] + B[x] - A[x]*B[x] for x in A}
+
+def fuzzy_algebraic_product(A, B):
+    return {x: A[x] * B[x] for x in A}
+
+def fuzzy_cartesian_product(A, B):
+    return { (x, y): min(A[x], B[y]) for x in A for y in B }
+
+# Perform operations
+print("Fuzzy Set A:", A)
+print("Fuzzy Set B:", B)
+print("\nUnion:", fuzzy_union(A, B))
+print("Intersection:", fuzzy_intersection(A, B))
+print("Complement of A:", fuzzy_complement(A))
+print("Algebraic Sum:", fuzzy_algebraic_sum(A, B))
+print("Algebraic Product:", fuzzy_algebraic_product(A, B))
+print("Cartesian Product:")
+for pair, val in fuzzy_cartesian_product(A, B).items():
+    print(f"{pair}: {val}")
+
+
+
+
+
+------------------------------------------------------------------------------------------------------
+
+
+
+
+
+aim: write a program to implement de-morgan law
+
+
+CODE:
+
+def de_morgan_law_binary(A, B):
+    # Convert 0/1 to boolean
+    A_bool = bool(A)
+    B_bool = bool(B)
+
+    not_and = not (A_bool and B_bool)
+    or_not = (not A_bool) or (not B_bool)
+
+    not_or = not (A_bool or B_bool)
+    and_not = (not A_bool) and (not B_bool)
+
+    print(f"A = {A}, B = {B}")
+    print(f"NOT (A AND B) = {int(not_and)}")
+    print(f"(NOT A) OR (NOT B) = {int(or_not)}")
+    print(f"De Morgan's Law 1 holds: {not_and == or_not}\n")
+
+    print(f"NOT (A OR B) = {int(not_or)}")
+    print(f"(NOT A) AND (NOT B) = {int(and_not)}")
+    print(f"De Morgan's Law 2 holds: {not_or == and_not}\n")
+
+
+# Example usage:
+A = int(input("Enter value for A (0 or 1): "))
+B = int(input("Enter value for B (0 or 1): "))
+
+de_morgan_law_binary(A, B)
+
+
+
+----------------------------------------------------------------------------------------------
+
+
+
+aim: calculate the output of neural net using bipolar sigmoidal function
+
+
+CODE:
+
+import math
+
+# Bipolar sigmoid and its derivative
+def bipolar_sigmoid(x):
+    return (2 / (1 + math.exp(-x))) - 1
+
+def bipolar_sigmoid_derivative(fx):
+    return 0.5 * (1 - fx ** 2)
+
+# Inputs and expected output
+x1, x2 = -1, 1
+t = 1  # target
+eta = 0.25  # learning rate
+
+# Initial Weights and Biases
+w11, w12, w01 = 0.6, -0.3, 0.3
+w21, w22, w02 = -0.1, 0.4, 0.5
+w1, w2, w0 = 0.4, 0.1, -0.2
+b1 = 1
+b2 = 1
+
+# -------------------- FORWARD PASS --------------------
+# Hidden layer net inputs
+net_h1 = x1 * w11 + x2 * w21 + b1 * w01
+net_h2 = x1 * w12 + x2 * w22 + b1 * w02
+
+# Hidden layer outputs
+out_h1 = bipolar_sigmoid(net_h1)
+out_h2 = bipolar_sigmoid(net_h2)
+
+# Output layer net input
+net_y = out_h1 * w1 + out_h2 * w2 + b2 * w0
+
+# Final output
+out_y = bipolar_sigmoid(net_y)
+
+# -------------------- BACKWARD PASS --------------------
+# Output layer error
+error = t - out_y
+
+# Derivative at output
+d_out_y = bipolar_sigmoid_derivative(out_y)
+delta_output = error * d_out_y
+
+# Update output weights
+w1_new = w1 + eta * delta_output * out_h1
+w2_new = w2 + eta * delta_output * out_h2
+b2_new = b2 + eta * delta_output
+
+# Hidden layer deltas
+d_out_h1 = bipolar_sigmoid_derivative(out_h1)
+d_out_h2 = bipolar_sigmoid_derivative(out_h2)
+
+delta_h1 = d_out_h1 * delta_output * w1
+delta_h2 = d_out_h2 * delta_output * w2
+
+# Update hidden weights
+w11_new = w11 + eta * delta_h1 * x1
+w21_new = w21 + eta * delta_h1 * x2
+w01_new = w01 + eta * delta_h1 * b1
+
+w12_new = w12 + eta * delta_h2 * x1
+w22_new = w22 + eta * delta_h2 * x2
+w02_new = w02 + eta * delta_h2 * b1
+
+b1_new = b1 + eta * (delta_h1 + delta_h2)
+
+# -------------------- OUTPUT --------------------
+print("\nUpdated Weights after 1 iteration of Bipolar Back propagation:\n")
+print(f"w01(new): {w01_new:.4f}")
+print(f"w11(new): {w11_new:.4f}")
+print(f"w21(new): {w21_new:.4f}")
+
+print(f"w02(new): {w02_new:.4f}")
+print(f"w12(new): {w12_new:.4f}")
+print(f"w22(new): {w22_new:.4f}")
+print(f"w1(new):  {w1_new:.4f}")
+print(f"w2(new):  {w2_new:.4f}")
+print(f"b1(new):  {b1_new:.4f}")
+print(f"b2(new):  {b2_new:.4f}")
+
+
+
+
+
+-----------------------------------------------------------------------------------------
+
+
+
+
+aim: write a program to implement activation function
+
+
+CODE:
+import numpy
+x=float(input("\n Enter the input x = "))
+b=float(input("\n Enter the bias b = "))
+w=float(input("\n Enter the weight w = "))
+net=(b+x*w)
+print("\t ****----Output----**** \n")
+print("\n net=",net)
+if (net<0):
+  out=0
+elif((net>=0)&(net<=1)):
+  out=net
+else:
+  out=1
+print("output=",out)
+print(f"b2(new):  {b2_new:.4f}")
+
+
+
+
+
+
+
+-----------------------------------------------------------------------------------------------
+
+
+
+
+
+
+aim: write a program to implement perceptron learning rule
+
+
+CODE:
+# Perceptron Learning Rule for AND gate
+
+# Initial weights and bias
+w = [ -1, 1, 1 ]  # w0 = bias weight, w1, w2
+learning_rate = 0.1
+
+# Training data for AND gate (x0 is bias input = 1)
+training_data = [
+    ([1, 0, 0], 0),
+    ([1, 0, 1], 0),
+    ([1, 1, 0], 0),
+    ([1, 1, 1], 1),
+]
+
+def perceptron_output(weights, inputs):
+    activation = sum(w * x for w, x in zip(weights, inputs))
+    return 1 if activation >= 0 else 0
+
+def train_perceptron(weights, data, lr, epochs=10):
+    for epoch in range(epochs):
+        print(f"Epoch {epoch + 1}")
+        total_error = 0
+        for inputs, target in data:
+            output = perceptron_output(weights, inputs)
+            error = target - output
+            total_error += abs(error)
+            # Update weights
+            for i in range(len(weights)):
+                weights[i] += lr * error * inputs[i]
+            print(f"  Inputs: {inputs[1:]}, Target: {target}, Output: {output}, Weights: {weights}")
+        if total_error == 0:
+            print("Training complete with zero error.")
+            break
+    return weights
+
+# Train the perceptron
+final_weights = train_perceptron(w, training_data, learning_rate)
+
+print("\nFinal weights:", final_weights)
+
+# Test perceptron
+print("\nTesting Perceptron:")
+for inputs, target in training_data:
+    output = perceptron_output(final_weights, inputs)
+    print(f"Input: {inputs[1:]}, Expected: {target}, Predicted: {output}")
+
+
+
+
+
+
+------------------------------------------------------------------------------------------------------------
+
+
+
+
+aim: write a program to implement feed forward network
+
+
+CODE:
+import numpy as np
+
+def sigmoid(x):
+    return 1 / (1 + np.exp(-x))
+
+# Inputs (example)
+inputs = np.array([0.5, 0.9])
+
+# Weights from input layer to hidden layer (2x2 matrix)
+weights_input_hidden = np.array([
+    [0.4, 0.3],
+    [0.7, 0.9]
+])
+
+# Bias for hidden layer neurons
+bias_hidden = np.array([0.1, 0.2])
+
+# Weights from hidden layer to output neuron (1x2 vector)
+weights_hidden_output = np.array([0.6, 0.8])
+
+# Bias for output neuron
+bias_output = 0.3
+
+# Feedforward calculation
+
+# Hidden layer input
+hidden_layer_input = np.dot(inputs, weights_input_hidden) + bias_hidden
+# Hidden layer output (activation)
+hidden_layer_output = sigmoid(hidden_layer_input)
+
+# Output layer input
+output_layer_input = np.dot(hidden_layer_output, weights_hidden_output) + bias_output
+# Output layer output (activation)
+output = sigmoid(output_layer_input)
+
+print("Input:", inputs)
+print("Hidden layer output:", hidden_layer_output)
+print("Final output:", output)
+
+"""aim: Calculate the output of neural net using binary sigmoidal function"""
+
+import math
+
+# Binary sigmoid and its derivative
+def binary_sigmoid(x):
+    return 1 / (1 + math.exp(-x))
+
+def binary_sigmoid_derivative(fx):
+    return fx * (1 - fx)
+
+# Inputs and expected output
+x1, x2 = -1, 1
+t = 1  # target
+eta = 0.25  # learning rate
+
+# Initial Weights and Biases
+w11, w12, w01 = 0.6, -0.3, 0.3
+w21, w22, w02 = -0.1, 0.4, 0.5
+w1, w2, w0 = 0.4, 0.1, -0.2
+b1 = 1
+b2 = 1
+
+# -------------------- FORWARD PASS --------------------
+# Hidden layer net inputs
+net_h1 = x1 * w11 + x2 * w21 + b1
+net_h2 = x1 * w12 + x2 * w22 + b1
+
+# Hidden layer outputs
+out_h1 = binary_sigmoid(net_h1)
+out_h2 = binary_sigmoid(net_h2)
+
+# Output layer net input
+net_y = out_h1 * w1 + out_h2 * w2 + b2
+
+# Final output
+out_y = binary_sigmoid(net_y)
+
+# -------------------- BACKWARD PASS --------------------
+# Output layer error
+error = t - out_y
+
+# Derivative at output
+d_out_y = binary_sigmoid_derivative(out_y)
+delta_output = error * d_out_y
+
+# Update output weights
+w1_new = w1 + eta * delta_output * out_h1
+w2_new = w2 + eta * delta_output * out_h2
+b2_new = b2 + eta * delta_output
+
+# Hidden layer deltas
+d_out_h1 = binary_sigmoid_derivative(out_h1)
+d_out_h2 = binary_sigmoid_derivative(out_h2)
+
+delta_h1 = d_out_h1 * delta_output * w1
+delta_h2 = d_out_h2 * delta_output * w2
+
+# Update hidden weights
+w11_new = w11 + eta * delta_h1 * x1
+w21_new = w21 + eta * delta_h1 * x2
+
+w12_new = w12 + eta * delta_h2 * x1
+w22_new = w22 + eta * delta_h2 * x2
+
+b1_new = b1 + eta * (delta_h1 + delta_h2)
+
+# -------------------- OUTPUT --------------------
+print("\nUpdated Weights after 1 iteration using Binary Sigmoid:\n")
+
+print(f"w11: {w11_new:.4f}")
+print(f"w21: {w21_new:.4f}")
+print(f"w12: {w12_new:.4f}")
+print(f"w22: {w22_new:.4f}")
+print(f"w1:  {w1_new:.4f}")
+print(f"w2:  {w2_new:.4f}")
+print(f"b1:  {b1_new:.4f}")
+print(f"b2:  {b2_new:.4f}")
+
+
+
+
+
+
+-------------------------------------------------------------------------------------------------------------
+
+
+
+
+
+
+Aim: Write a program to implement different evolution algorithm. (selection,crossover,mutation)
+
+
+CODE:
+import random
+
+# Parameters
+POP_SIZE = 4  # Population size
+GENE_LEN = 5  # Length of each individual's binary string
+GENERATIONS = 5  # Number of generations to run
+CROSSOVER_RATE = 0.7  # Probability of crossover
+MUTATION_RATE = 0.1  # Probability of mutation per bit
+
+
+# Fitness function: f(x) = x^2
+def fitness(ind):
+    return int(ind, 2) ** 2  # Convert binary string to int and square it
+
+
+# Create a random individual (binary string)
+def create_individual():
+    return ''.join(random.choice('01') for _ in range(GENE_LEN))
+
+
+# Mutate an individual by flipping bits with some probability
+def mutate(ind):
+    ind_list = list(ind)
+    for i in range(len(ind_list)):
+        if random.random() < MUTATION_RATE:
+            # Flip bit
+            ind_list[i] = '1' if ind_list[i] == '0' else '0'
+    return ''.join(ind_list)
+
+
+# Single-point crossover between two parents
+def crossover(p1, p2):
+    if random.random() < CROSSOVER_RATE:
+        point = random.randint(1, GENE_LEN - 1)
+        # Swap tails after crossover point
+        return p1[:point] + p2[point:], p2[:point] + p1[point:]
+    return p1, p2  # No crossover; children are copies of parents
+
+
+# Roulette wheel selection based on fitness
+def select(pop):
+    total_fit = sum(fitness(i) for i in pop)
+    pick = random.uniform(0, total_fit)
+    current = 0
+    for ind in pop:
+        current += fitness(ind)
+        if current > pick:
+            return ind
+
+
+# Initialize population with random individuals
+population = [create_individual() for _ in range(POP_SIZE)]
+
+# Run the genetic algorithm for given generations
+for gen in range(GENERATIONS):
+    # Print best individual and fitness in current generation
+    best_ind = max(population, key=fitness)
+    print(f"Gen {gen + 1} best: {best_ind} Fitness: {fitness(best_ind)}")
+
+    new_pop = []
+    # Create new population
+    while len(new_pop) < POP_SIZE:
+        parent1 = select(population)
+        parent2 = select(population)
+        child1, child2 = crossover(parent1, parent2)
+        new_pop.extend([mutate(child1), mutate(child2)])
+    # Ensure population size remains constant
+    population = new_pop[:POP_SIZE]
+
+# Print the best solution after all generations
+best = max(population, key=fitness)
+print(f"Best solution: {best} (decimal {int(best, 2)}) Fitness: {fitness(best)}")
+
+
+
+
+
+-------------------------------------------------------------------------------------------------------------
+
+
+
+
+
+Aim: Write a program on ant colony optimization.
+
+
+CODE:
+import random
+import numpy as np
+import matplotlib.pyplot as plt
+
+# === Configuration ===
+num_cities = 6
+num_ants = 10
+num_iterations = 100
+alpha = 1
+beta = 2
+evaporation_rate = 0.5
+pheromone_deposit = 100
+
+# === Generate random city coordinates ===
+city_coords = np.random.rand(num_cities, 2) * 100  # 2D coordinates in 100x100 space
+
+
+# === Distance matrix ===
+def calculate_distance_matrix(coords):
+    num = len(coords)
+    matrix = np.zeros((num, num))
+    for i in range(num):
+        for j in range(num):
+            if i != j:
+                matrix[i][j] = np.linalg.norm(coords[i] - coords[j])
+    return matrix
+
+
+distances = calculate_distance_matrix(city_coords)
+pheromones = np.ones((num_cities, num_cities))
+
+
+# === Helper functions ===
+def choose_next_city(current_city, visited):
+    probabilities = []
+    for city in range(num_cities):
+        if city in visited:
+            probabilities.append(0)
+        else:
+            pheromone = pheromones[current_city][city] ** alpha
+            visibility = (1 / distances[current_city][city]) ** beta
+            probabilities.append(pheromone * visibility)
+
+    total = sum(probabilities)
+    if total == 0:
+        return random.choice([c for c in range(num_cities) if c not in visited])
+    probabilities = [p / total for p in probabilities]
+    return np.random.choice(range(num_cities), p=probabilities)
+
+def build_solution():
+    path = []
+    start = random.randint(0, num_cities - 1)
+    path.append(start)
+
+    while len(path) < num_cities:
+        next_city = choose_next_city(path[-1], path)
+        path.append(next_city)
+
+    path.append(start)  # return to start
+    return path
+
+def path_length(path):
+    return sum(distances[path[i]][path[i + 1]] for i in range(len(path) - 1))
+
+
+# === ACO Main Loop ===
+best_path = None
+best_length = float('inf')
+
+for iteration in range(num_iterations):
+    all_paths = []
+    for _ in range(num_ants):
+        path = build_solution()
+        length = path_length(path)
+        all_paths.append((path, length))
+
+        if length < best_length:
+            best_length = length
+            best_path = path
+
+    # Evaporate pheromones
+    pheromones *= (1 - evaporation_rate)
+
+    # Deposit pheromones
+    for path, length in all_paths:
+        for i in range(len(path) - 1):
+            from_city = path[i]
+            to_city = path[i + 1]
+            pheromones[from_city][to_city] += pheromone_deposit / length
+            pheromones[to_city][from_city] += pheromone_deposit / length
+
+
+# === Visualization ===
+def plot_path(path, coords, title):
+    plt.figure(figsize=(8, 6))
+    x = [coords[city][0] for city in path]
+    y = [coords[city][1] for city in path]
+
+    # Plot path
+    plt.plot(x, y, 'b-', label='Path')
+    # Plot cities
+    plt.scatter(coords[:, 0], coords[:, 1], c='red', marker='o', label='Cities')
+
+    for i, (xi, yi) in enumerate(coords):
+        plt.text(xi + 1, yi + 1, f'{i}', fontsize=9)
+
+    plt.title(title)
+    plt.xlabel('X')
+    plt.ylabel('Y')
+    plt.legend()
+    plt.grid(True)
+    plt.show()
+
+# Plot the result
+print("Best path:", best_path)
+print("Shortest distance:", best_length)
+plot_path(best_path, city_coords, f"Best Path (Distance: {best_length:.2f})")
+
+
+
+
+-------------------------------------------------------------------------------------------------------------
+
+
+
+
+
+aim: write a program to implement gbest and lbest of PSO
+
+
+CODE:
+import random
+
+# Objective function to minimize
+def fitness(x):
+    return x**2
+
+class Particle:
+    def __init__(self, x_min, x_max):
+        self.position = random.uniform(x_min, x_max)
+        self.velocity = random.uniform(-1, 1)
+        self.best_position = self.position
+        self.best_fitness = fitness(self.position)
+
+    def update_velocity_gbest(self, global_best, w=0.5, c1=1, c2=2):
+        r1, r2 = random.random(), random.random()
+        cognitive = c1 * r1 * (self.best_position - self.position)
+        social = c2 * r2 * (global_best - self.position)
+        self.velocity = w * self.velocity + cognitive + social
+
+    def update_velocity_lbest(self, local_best, w=0.5, c1=1, c2=2):
+        r1, r2 = random.random(), random.random()
+        cognitive = c1 * r1 * (self.best_position - self.position)
+        social = c2 * r2 * (local_best - self.position)
+        self.velocity = w * self.velocity + cognitive + social
+
+    def move(self):
+        self.position += self.velocity
+        current_fitness = fitness(self.position)
+        if current_fitness < self.best_fitness:
+            self.best_fitness = current_fitness
+            self.best_position = self.position
+
+def pso_gbest(num_particles=5, iterations=10, x_min=-10, x_max=10):
+    particles = [Particle(x_min, x_max) for _ in range(num_particles)]
+    global_best = min(particles, key=lambda p: p.best_fitness).best_position
+
+    for i in range(iterations):
+        for p in particles:
+            p.update_velocity_gbest(global_best)
+            p.move()
+        global_best = min(particles, key=lambda p: p.best_fitness).best_position
+        print(f"Iteration {i+1} - Global Best Position: {global_best:.4f}, Fitness: {fitness(global_best):.4f}")
+
+def pso_lbest(num_particles=5, iterations=10, x_min=-10, x_max=10, neighborhood_size=2):
+    particles = [Particle(x_min, x_max) for _ in range(num_particles)]
+
+    for i in range(iterations):
+        for idx, p in enumerate(particles):
+            # Find local best in neighborhood (including self)
+            neighbors = particles[max(0, idx - neighborhood_size//2): min(num_particles, idx + neighborhood_size//2 +1)]
+            local_best = min(neighbors, key=lambda p: p.best_fitness).best_position
+            p.update_velocity_lbest(local_best)
+            p.move()
+        best_particle = min(particles, key=lambda p: p.best_fitness)
+        print(f"Iteration {i+1} - Best Position: {best_particle.best_position:.4f}, Fitness: {best_particle.best_fitness:.4f}")
+
+print("Running PSO with gbest (global best):")
+pso_gbest()
+
+print("\nRunning PSO with lbest (local best):")
+pso_lbest()
+
+
+
+
+
+-------------------------------------------------------------------------------------------------------------
+
+
+Aim: write program to implement fuzzy logic
+
+CODE:
+install this module
+!pip install FuzzyWuzzy
+
+from fuzzywuzzy import fuzz
+from fuzzywuzzy import process
+s1 = "I love fuzzysforfuzzys"
+s2 = "I am loving fuzzysforfuzzys"
+print ("FuzzyWuzzy Ratio:", fuzz.ratio(s1, s2))
+print ("FuzzyWuzzy PartialRatio: ", fuzz.partial_ratio(s1, s2))
+print ("FuzzyWuzzy TokenSortRatio: ", fuzz.token_sort_ratio(s1, s2))
+print ("FuzzyWuzzy TokenSetRatio: ", fuzz.token_set_ratio(s1, s2))
+print ("FuzzyWuzzy WRatio: ", fuzz.WRatio(s1, s2),'\n\n')
+# for process library,
+query = 'fuzzys for fuzzys'
+choices = ['fuzzy for fuzzy', 'fuzzy fuzzy', 'g. for fuzzys']
+print ("List of ratios: ")
+print (process.extract(query, choices), '\n')
+print ("Best among the above list: ",process.extractOne(query, choices))
+
+
+
+
+
+-------------------------------------------------------------------------------------------------------------
+
+
+
+aim: to implement fuzzy controller system
+
+
+CODE:
+# Fuzzy logic control system
+import numpy as np
+import matplotlib.pyplot as plt
+
+
+# Triangular membership function (supports shoulders where a == b or b == c)
+def triangular(x, a, b, c):
+    x = np.asarray(x, dtype=float)
+    left = (x - a) / (b - a) if b > a else np.ones_like(x)
+    right = (c - x) / (c - b) if c > b else np.ones_like(x)
+    return np.clip(np.minimum(left, right), 0, 1)
+
+
+# Membership functions for temperature
+def temp_cold(x): return triangular(x, 0, 0, 20)
+def temp_warm(x): return triangular(x, 15, 25, 35)
+def temp_hot(x):  return triangular(x, 30, 40, 40)
+
+
+# Membership functions for fan speed (output)
+def fan_low(x):    return triangular(x, 0, 0, 50)
+def fan_medium(x): return triangular(x, 25, 50, 75)
+def fan_high(x):   return triangular(x, 50, 100, 100)
+
+
+# Rule evaluation
+def infer_fan_speed(temp_input):
+    # Step 1: Fuzzify input
+    cold_level = temp_cold(temp_input)
+    warm_level = temp_warm(temp_input)
+    hot_level = temp_hot(temp_input)
+
+    # Step 2: Apply rules (clip each output MF at the rule strength)
+    x_output = np.linspace(0, 100, 1000)
+    low_rule_output = np.fmin(cold_level, fan_low(x_output))
+    med_rule_output = np.fmin(warm_level, fan_medium(x_output))
+    high_rule_output = np.fmin(hot_level, fan_high(x_output))
+
+    # Step 3: Aggregate all outputs (max at each point)
+    aggregated = np.fmax(low_rule_output,
+                         np.fmax(med_rule_output, high_rule_output))
+
+    # Step 4: Defuzzify using centroid method
+    if np.sum(aggregated) == 0:
+        crisp_output = 0  # Avoid divide by zero
+    else:
+        crisp_output = np.sum(x_output * aggregated) / np.sum(aggregated)
+
+    return crisp_output, x_output, aggregated
+
+
+# Example input
+temperature_input = 35  # °C
+fan_output, x, agg = infer_fan_speed(temperature_input)
+
+# Print result
+print(f"Temperature: {temperature_input}°C => Fan Speed: {fan_output:.2f}%")
+
+# Plot aggregated output
+plt.figure()
+plt.plot(x, agg, label='Aggregated Output')
+plt.axvline(fan_output, color='red', linestyle='--',
+            label=f'Defuzzified Output: {fan_output:.2f}%')
+plt.title('Fuzzy Output (Fan Speed)')
+plt.xlabel('Fan Speed (%)')
+plt.ylabel('Membership Degree')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+
+
+
+
+
+-------------------------------------------------------------------------------------------------------------
+
+
+
+aim: to implement basic supervised neural network learning rules for a problem
+
+
+CODE:
+# Basic Supervised Learning Rule (Perceptron Learning) example
+
+# Initialize weights and bias
+weights = [0.0, 0.0]  # For two inputs
+bias = 0.0
+learning_rate = 0.1
+
+# Training data: inputs and corresponding target outputs (AND gate)
+training_data = [
+    ([0, 0], 0),
+    ([0, 1], 0),
+    ([1, 0], 0),
+    ([1, 1], 1),
+]
+
+
+def activation_function(x):
+    # Step function
+    return 1 if x >= 0 else 0
+
+
+def predict(inputs, weights, bias):
+    # Weighted sum + bias
+    total = sum(w * i for w, i in zip(weights, inputs)) + bias
+    return activation_function(total)
+
+
+def train(training_data, weights, bias, learning_rate, epochs=10):
+    weights = weights.copy()  # Don't modify the caller's list
+
+    for epoch in range(epochs):
+        print(f"Epoch {epoch + 1}")
+        total_error = 0
+
+        for inputs, target in training_data:
+            output = predict(inputs, weights, bias)
+            error = target - output
+            total_error += abs(error)
+
+            # Update weights and bias
+            for i in range(len(weights)):
+                weights[i] += learning_rate * error * inputs[i]
+            bias += learning_rate * error
+
+            print(f"  Inputs: {inputs}, Target: {target}, Output: {output}, "
+                  f"Weights: {weights}, Bias: {bias}")
+
+        if total_error == 0:
+            print("Training complete: zero error achieved.")
+            break
+
+    return weights, bias
+
+
+# Train the network
+final_weights, final_bias = train(training_data, weights, bias, learning_rate)
+
+# Test the trained network
+print("\nTesting trained network:")
+for inputs, target in training_data:
+    prediction = predict(inputs, final_weights, final_bias)
+    print(f"Input: {inputs}, Target: {target}, Prediction: {prediction}")
+
+
+
+
+-------------------------------------------------------------------------------------------------------------
+
+
+aim: to implement basic unsupervised neural network learning rules for a problem
+
+
+CODE:
+# Basic Unsupervised Learning: Hebbian Learning example
+import numpy as np
+
+# Initialize weights (for 2 inputs) with small nonzero values.
+# All-zero weights would give output = 0, so nothing would ever be learned.
+weights = np.array([0.1, 0.1])
+learning_rate = 0.1
+
+# Unlabeled training data (inputs only)
+training_data = [
+    np.array([1, 0]),
+    np.array([0, 1]),
+    np.array([1, 1]),
+    np.array([0.5, 0.5]),
+]
+
+
+def hebbian_learning(weights, inputs, learning_rate):
+    # Output is simply weighted sum (no activation)
+    output = np.dot(weights, inputs)
+
+    # Update rule: delta_w = learning_rate * output * input
+    weights += learning_rate * output * inputs
+    return weights
+
+
+# Training the network
+epochs = 5
+for epoch in range(epochs):
+    print(f"Epoch {epoch + 1}")
+    for inputs in training_data:
+        weights = hebbian_learning(weights, inputs, learning_rate)
+        print(f"  Inputs: {inputs}, Updated weights: {weights}")
+
+print("\nFinal weights after training:", weights)
+
+
+
+
+
+-------------------------------------------------------------------------------------------------------------
+
+
+aim: McCullouch pitts neural net
+
+CODE:
+num_ip = int(input("Enter the number of inputs : "))
+w1 = 1
+w2 = 1
+
+print("For the", num_ip, "inputs calculate the net input using yin = x1w1 + x2w2")
+
+x1 = []
+x2 = []
+for j in range(num_ip):
+    ele1 = int(input("x1 = "))
+    ele2 = int(input("x2 = "))
+    x1.append(ele1)
+    x2.append(ele2)
+
+print("x1 =", x1)
+print("x2 =", x2)
+
+# Case 1: both weights excitatory (w1 = 1, w2 = 1)
+n = [x * w1 for x in x1]
+m = [x * w2 for x in x2]
+
+Yin = [n[i] + m[i] for i in range(num_ip)]
+print("Yin =", Yin)
+
+# Case 2: one weight excitatory (w1 = 1), the other inhibitory (w2 = -1)
+w2 = -1
+m = [x * w2 for x in x2]
+
+Yin = [n[i] + m[i] for i in range(num_ip)]
+print("After assuming one weight as excitatory and the other as inhibitory Yin =", Yin)
+
+# Threshold activation (threshold = 1)
+Y = []
+for i in range(num_ip):
+    if Yin[i] >= 1:
+        Y.append(1)
+    else:
+        Y.append(0)
+
+print("Y =", Y)
