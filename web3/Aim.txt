@@ -1,0 +1,8 @@
+1. Write a program to store username and password in an encrypted form in a database to implement integrity lock. 
+2. Write SQL query to retrieve sensitive information from less sensitive queries.
+3.Write SQL query to create a view to implement concept of views and commutative filter in distributed databases. 
+4. Write a program to demonstrate how to encrypt and decrypt the content of an XML node using 128-bit CBC AES encryption.
+5. Write a program to generate DSA SSH key. 
+6. Case study Theory
+7. Write a program to send an encrypted email.
+8. MultiLeel db prac

@@ -1,0 +1,35 @@
+Write SQL query to create a view to implement concept of views and commutative filter in distributed databases. 
+
+Step 2: Create Sample Tables 
+-- Create the users table 
+CREATE TABLE users (user_id INT PRIMARY KEY AUTO_INCREMENT,username VARCHAR(100),role VARCHAR(50),last_login DATETIME); 
+ 
+-- Create the access_logs table
+CREATE TABLE access_logs ( log_id INT PRIMARY KEY AUTO_INCREMENT,user_id INT,action VARCHAR(255),log_time DATETIME,FOREIGN KEY (user_id) REFERENCES users(user_id)); 
+
+Step 3: Insert Sample Data 
+-- Insert sample data into users table 
+INSERT INTO users (username, role, last_login) VALUES('alice', 'admin', NOW() - INTERVAL 10 DAY),('bob', 'user', NOW() - INTERVAL 20 DAY), ('charlie', 'admin', NOW() - INTERVAL 5 DAY),('dave', 'user', NOW() - INTERVAL 35 DAY); 
+
+
+-- Insert sample data into access_logs table 
+INSERT INTO access_logs (user_id, action, log_time) VALUES(1, 'Logged In', NOW() - INTERVAL 10 DAY),(2, 'Logged In', NOW() - INTERVAL 20 DAY),(1, 'Changed Password', NOW() - INTERVAL 5 DAY),(3, 'Logged Out', NOW() - INTERVAL 1 DAY); 
+
+Step 4: Create the View 
+CREATE VIEW filtered_access_logs AS 
+SELECT u.user_id, u.username, u.role, a.action, a.log_time FROM users u JOIN access_logs a ON u.user_id = a.user_id WHERE  u.role = 'admin' AND u.last_login >= NOW() - INTERVAL 30 DAY;
+ 
+Step 5: Query the View 
+SELECT * FROM filtered_access_logs; 
+Step 6: Commutative Filtering Demonstration 
+CREATE VIEW filtered_access_logs_rearranged AS 
+SELECT u.user_id, u.username, u.role, a.action, a.log_time FROM users u JOIN access_logs a ON u.user_id = a.user_id WHERE u.last_login >= NOW() - INTERVAL 30 DAY AND u.role = 'admin';
+
+Step 7: Query the New View 
+SELECT * FROM filtered_access_logs_rearranged; 
+Step 8: Cleanup 
+DROP VIEW filtered_access_logs; 
+DROP VIEW filtered_access_logs_rearranged; 
+DROP TABLE access_logs; 
+DROP TABLE users; 
+ 

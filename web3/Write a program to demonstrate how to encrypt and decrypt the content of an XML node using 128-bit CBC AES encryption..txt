@@ -1,0 +1,152 @@
+Write a program to demonstrate how to encrypt and decrypt the content of an XML node using 128-bit CBC AES encryption.
+
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives import padding
+
+import os
+import base64
+import xml.etree.ElementTree as ET
+
+
+def generate_aes_key_and_iv():
+    """Generates a random 128-bit AES key and a random 16-byte IV."""
+
+    key = os.urandom(16)
+    iv = os.urandom(16)
+
+    return key, iv
+
+
+def encrypt_xml_node(xml_node_content, key, iv):
+    """Encrypts the content of an XML node using AES-128 CBC."""
+
+    padder = padding.PKCS7(algorithms.AES.block_size).padder()
+
+    padded_data = (
+        padder.update(xml_node_content.encode('utf-8'))
+        + padder.finalize()
+    )
+
+    cipher = Cipher(
+        algorithms.AES(key),
+        modes.CBC(iv),
+        backend=default_backend()
+    )
+
+    encryptor = cipher.encryptor()
+
+    encrypted_data = (
+        encryptor.update(padded_data)
+        + encryptor.finalize()
+    )
+
+    return base64.b64encode(encrypted_data).decode('utf-8')
+
+
+def decrypt_xml_node(encrypted_content, key, iv):
+    """Decrypts the content of an XML node using AES-128 CBC."""
+
+    encrypted_data = base64.b64decode(encrypted_content)
+
+    cipher = Cipher(
+        algorithms.AES(key),
+        modes.CBC(iv),
+        backend=default_backend()
+    )
+
+    decryptor = cipher.decryptor()
+
+    decrypted_padded_data = (
+        decryptor.update(encrypted_data)
+        + decryptor.finalize()
+    )
+
+    unpadder = padding.PKCS7(algorithms.AES.block_size).unpadder()
+
+    decrypted_data = (
+        unpadder.update(decrypted_padded_data)
+        + unpadder.finalize()
+    )
+
+    return decrypted_data.decode('utf-8')
+
+
+# --- Main demonstration ---
+
+if __name__ == "__main__":
+
+    # 1. Create a sample XML structure
+    root = ET.Element("data")
+
+    person_node = ET.SubElement(root, "person")
+
+    name_node = ET.SubElement(person_node, "name")
+    name_node.text = "John Doe"
+
+    age_node = ET.SubElement(person_node, "age")
+    age_node.text = "30"
+
+    sensitive_data_node = ET.SubElement(person_node, "sensitive_info")
+    sensitive_data_node.text = "This is highly sensitive information."
+
+    tree = ET.ElementTree(root)
+
+    original_xml_string = ET.tostring(root, encoding='unicode')
+
+    print("Original XML:\n", original_xml_string)
+
+    # 2. Generate AES key and IV
+    aes_key, aes_iv = generate_aes_key_and_iv()
+
+    print(
+        f"\nGenerated AES Key (base64): "
+        f"{base64.b64encode(aes_key).decode('utf-8')}"
+    )
+
+    print(
+        f"Generated IV (base64): "
+        f"{base64.b64encode(aes_iv).decode('utf-8')}"
+    )
+
+    # 3. Encrypt the content of a specific node
+    node_to_encrypt = root.find(".//sensitive_info")
+
+    if node_to_encrypt is not None and node_to_encrypt.text is not None:
+
+        original_content = node_to_encrypt.text
+
+        encrypted_content = encrypt_xml_node(
+            original_content,
+            aes_key,
+            aes_iv
+        )
+
+        node_to_encrypt.text = encrypted_content
+        node_to_encrypt.set("encrypted", "true")
+
+    encrypted_xml_string = ET.tostring(root, encoding='unicode')
+
+    print("\nEncrypted XML:\n", encrypted_xml_string)
+
+    # 4. Decrypt the content of the specific node
+    node_to_decrypt = root.find(".//sensitive_info")
+
+    if (
+        node_to_decrypt is not None
+        and node_to_decrypt.text is not None
+        and node_to_decrypt.get("encrypted") == "true"
+    ):
+
+        decrypted_content = decrypt_xml_node(
+            node_to_decrypt.text,
+            aes_key,
+            aes_iv
+        )
+
+        node_to_decrypt.text = decrypted_content
+        node_to_decrypt.set("encrypted", "false")
+
+    decrypted_xml_string = ET.tostring(root, encoding='unicode')
+
+    print("\nDecrypted XML:\n", decrypted_xml_string)

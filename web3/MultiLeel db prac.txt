@@ -1,0 +1,61 @@
+MultiLeel db prac
+
+# Define security levels
+
+SECURITY_LEVELS = {
+    "Unclassified": 1,
+    "Confidential": 2,
+    "Secret": 3,
+    "TopSecret": 4
+}
+
+
+# Define User class
+
+class User:
+    def __init__(self, name, clearance):
+        self.name = name
+        self.clearance = SECURITY_LEVELS[clearance]
+
+
+# Define Resource class
+
+class Resource:
+    def __init__(self, name, classification):
+        self.name = name
+        self.classification = SECURITY_LEVELS[classification]
+
+
+# Access control function
+
+def can_access(user, resource):
+    """
+    Enforces the Bell-LaPadula model:
+    No read up
+    No write down
+    """
+
+    if user.clearance >= resource.classification:
+        return True
+    else:
+        return False
+
+
+# Main execution
+
+if __name__ == "__main__":
+
+    # Create users
+    alice = User("Alice", "Secret")
+    bob = User("Bob", "Confidential")
+
+    # Create resources
+    file1 = Resource("ProjectX", "TopSecret")
+    file2 = Resource("Report", "Confidential")
+
+    # Access checks
+    print(f"Alice accessing ProjectX: {can_access(alice, file1)}")
+    print(f"Alice accessing Report: {can_access(alice, file2)}")
+
+    print(f"Bob accessing ProjectX: {can_access(bob, file1)}")
+    print(f"Bob accessing Report: {can_access(bob, file2)}")

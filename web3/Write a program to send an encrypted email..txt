@@ -1,0 +1,34 @@
+Write a program to send an encrypted email.
+
+import smtplib
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+
+s = smtplib.SMTP('smtp.gmail.com', 587)
+
+s.starttls()
+
+sender = "sahilrko2002@gmail.com"
+password = input("Enter password")
+
+s.login(sender, password)
+
+msg = MIMEMultipart()
+
+msg["Subject"] = "My Subject"
+msg["From"] = sender
+msg["To"] = "sahilsilkan2002@gmail.com"
+
+body = MIMEText("SMTP Sample Email Body")
+msg.attach(body)
+
+recipients = [
+    "sahilsilkan2002@gmail.com"
+]
+
+s.sendmail(sender, recipients, msg.as_string())
+
+s.quit()
+
+print("Email sent successfully!")
+
