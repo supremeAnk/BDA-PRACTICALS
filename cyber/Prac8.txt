@@ -1,0 +1,23 @@
+step1: create a new file VotingSystem.sol.
+step2:
+code:
+
+// SPDX-License-Identifier: MIT
+
+pragma solidity ^0.8.34;
+
+contract VotingSystem {
+
+    uint public aliceVotes;
+
+    uint public bobVotes;
+
+    function voteAlice() public {
+        aliceVotes++;
+    }
+
+    function voteBob() public {
+        bobVotes++;
+    }
+
+}

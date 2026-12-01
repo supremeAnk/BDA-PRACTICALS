@@ -1,0 +1,26 @@
+step1: create a file and name it test.sol
+step2: code:
+
+// SPDX-License-Identifier: MIT
+
+pragma solidity ^0.8.34;
+
+contract ReceiveMoneyContract {
+
+    // Payable constructor allows ETH at deployment
+    constructor() payable {}
+
+    // Function to receive Ether directly
+    receive() external payable {}
+
+    // Fallback function
+    fallback() external payable {}
+
+    // Explicit deposit function
+    function receiveMoney() public payable {}
+
+    // Helper to check contract balance
+    function getBalance() public view returns (uint) {
+        return address(this).balance;
+    }
+}

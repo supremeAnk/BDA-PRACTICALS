@@ -1,0 +1,43 @@
+#install required libraries
+!python -m pip install requests
+
+import requests
+
+
+def get_crypto_exchange_rate(crypto, vs_currency):
+    """
+    Get the exchange rate of a specific cryptocurrency against a fiat currency.
+
+    :param crypto: Cryptocurrency symbol (e.g., 'bitcoin', 'ethereum')
+    :param vs_currency: Fiat currency symbol (e.g., 'usd', 'eur')
+    :return: Exchange rate
+    """
+
+    url = f"https://api.coingecko.com/api/v3/simple/price?ids={crypto}&vs_currencies={vs_currency}"
+
+    try:
+        response = requests.get(url)
+        data = response.json()
+
+        # Check if the data contains the requested cryptocurrency
+        if crypto in data:
+            return data[crypto][vs_currency]
+        else:
+            return f"Cryptocurrency '{crypto}' not found."
+
+    except Exception as e:
+        return f"An error occurred: {e}"
+
+
+# Example usage:
+cryptos = ['bitcoin', 'ethereum', 'dogecoin']
+
+vs_currency = 'usd'
+
+for crypto in cryptos:
+    rate = get_crypto_exchange_rate(crypto, vs_currency)
+
+    print(
+        f"The current exchange rate of {crypto.capitalize()} "
+        f"in {vs_currency.upper()} is: {rate}"
+    )

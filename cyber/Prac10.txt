@@ -1,0 +1,31 @@
+step1. create a new file HashVerification.sol.
+
+step2: 
+code:
+ 
+// SPDX-License-Identifier: MIT
+
+pragma solidity ^0.8.34;
+
+contract HashVerification {
+
+    bytes32 private lastHash;
+
+    // Compute SHA256 hash of input and store it internally
+    function storeHash(string calldata data) public {
+        require(bytes(data).length > 0, "Input cannot be empty");
+        lastHash = sha256(bytes(data));
+    }
+
+    // Verify if new input matches the stored hash
+    function verify(string calldata data) public view returns (bool) {
+        require(bytes(data).length > 0, "Input cannot be empty");
+        return sha256(bytes(data)) == lastHash;
+    }
+
+    // Get the last stored hash (optional, for checking)
+    function getLastHash() public view returns (bytes32) {
+        return lastHash;
+    }
+
+}

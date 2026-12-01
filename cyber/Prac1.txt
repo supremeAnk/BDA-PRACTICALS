@@ -1,0 +1,83 @@
+!pip install pycryptodome
+
+from Crypto.PublicKey import RSA
+from Crypto.Cipher import PKCS1_OAEP
+from Crypto.Random import get_random_bytes
+import base64
+
+
+class LedgerClient:
+
+    def __init__(self, client_name):
+        self.client_name = client_name
+        self.private_key = None
+        self.public_key = None
+
+    # Method to generate RSA keys
+    def generate_keys(self, key_size=2048):
+        key = RSA.generate(key_size)
+        self.private_key = key.export_key()
+        self.public_key = key.publickey().export_key()
+
+        print(f"Keys generated for {self.client_name}")
+
+    # Method to encrypt a message using the public key
+    def encrypt_message(self, message):
+        if self.public_key:
+            public_key = RSA.import_key(self.public_key)
+            cipher = PKCS1_OAEP.new(public_key)
+
+            encrypted_message = cipher.encrypt(
+                message.encode('utf-8')
+            )
+
+            return base64.b64encode(encrypted_message).decode('utf-8')
+        else:
+            raise ValueError("Public key not found. Generate keys first.")
+
+    # Method to decrypt a message using the private key
+    def decrypt_message(self, encrypted_message):
+        if self.private_key:
+            private_key = RSA.import_key(self.private_key)
+            cipher = PKCS1_OAEP.new(private_key)
+
+            encrypted_message = base64.b64decode(encrypted_message)
+            decrypted_message = cipher.decrypt(encrypted_message)
+
+            return decrypted_message.decode('utf-8')
+        else:
+            raise ValueError("Private key not found. Generate keys first.")
+
+
+# Testing the LedgerClient class
+if __name__ == "__main__":
+
+    # Create a client instance for a public ledger
+    public_ledger_client = LedgerClient("Public Ledger")
+    public_ledger_client.generate_keys()
+
+    # Encrypt a message using the public key
+    message = "This is a public ledger transaction"
+    encrypted_message = public_ledger_client.encrypt_message(message)
+
+    print(f"Encrypted Message: {encrypted_message}")
+
+    # Decrypt the message using the private key
+    decrypted_message = public_ledger_client.decrypt_message(encrypted_message)
+
+    print(f"Decrypted Message: {decrypted_message}")
+
+    # Create a client instance for a private ledger
+    private_ledger_client = LedgerClient("Private Ledger")
+    private_ledger_client.generate_keys()
+
+    # Encrypt a message using the public key
+    private_message = "This is a private ledger transaction"
+    private_encrypted_message = private_ledger_client.encrypt_message(private_message)
+
+    print(f"Private Encrypted Message: {private_encrypted_message}")
+
+    # Decrypt the message using the private key
+    private_decrypted_message = private_ledger_client.decrypt_message(private_encrypted_message)
+
+    print(f"Private Decrypted Message: {private_decrypted_message}")

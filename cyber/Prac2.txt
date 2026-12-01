@@ -1,0 +1,132 @@
+import hashlib
+import time
+
+class Block:
+    def __init__(self, index, previous_hash, data, timestamp, nonce=0):
+        """
+        Initialize the block.
+        """
+        self.index = index
+        self.previous_hash = previous_hash
+        self.data = data
+        self.timestamp = timestamp
+        self.nonce = nonce
+
+    def compute_hash(self):
+        """
+        Returns the SHA-256 hash of the block contents.
+        """
+        block_string = f"{self.index}{self.previous_hash}{self.data}{self.timestamp}{self.nonce}"
+        return hashlib.sha256(block_string.encode()).hexdigest()
+
+class Blockchain:
+    def __init__(self, difficulty=4):
+        """
+        Initialize the blockchain with a genesis block and set the mining difficulty.
+        """
+        self.chain = []
+        self.difficulty = difficulty
+        self.create_genesis_block()
+
+    def create_genesis_block(self):
+        """
+        Generates the first block (genesis block) in the blockchain.
+        """
+        genesis_block = Block(0, "0", "Genesis Block", time.time())
+        genesis_block.hash = genesis_block.compute_hash()
+        self.chain.append(genesis_block)
+
+    def get_last_block(self):
+        """
+        Returns the last block in the chain.
+        """
+        return self.chain[-1]
+
+    def add_block(self, block, proof):
+        """
+        Adds a block to the blockchain after verification.
+        """
+        previous_hash = self.get_last_block().hash
+
+        # Check if previous_hash matches and proof of work is valid
+        if previous_hash != block.previous_hash:
+            return False
+        if not self.is_valid_proof(block, proof):
+            return False
+
+        block.hash = proof
+        self.chain.append(block)
+        return True
+
+    def proof_of_work(self, block):
+        """
+        Simple Proof of Work Algorithm:
+        - Find a nonce such that the block's hash starts with
+          a number of zeros equal to the difficulty level.
+        """
+        block.nonce = 0
+        computed_hash = block.compute_hash()
+
+        # Keep incrementing nonce until the hash starts with
+        # the desired number of leading zeros
+        while not computed_hash.startswith('0' * self.difficulty):
+            block.nonce += 1
+            computed_hash = block.compute_hash()
+
+        return computed_hash
+
+
+    def is_valid_proof(self, block, block_hash):
+        """
+        Check if the block hash is valid and meets the difficulty.
+        """
+        return (
+            block_hash.startswith('0' * self.difficulty)
+            and block_hash == block.compute_hash()
+        )
+
+    def mine(self, data):
+        """
+        Mines a new block with the given data.
+        """
+        last_block = self.get_last_block()
+
+        new_block = Block(
+            index=last_block.index + 1,
+            previous_hash=last_block.hash,
+            data=data,
+            timestamp=time.time()
+        )
+        # Perform proof of work to mine the block
+        proof = self.proof_of_work(new_block)
+
+        # Add the new block to the chain
+        self.add_block(new_block, proof)
+
+        print(
+            f"Block #{new_block.index} has been mined "
+            f"with nonce {new_block.nonce} "
+            f"and hash {new_block.hash}."
+        )
+
+# Test the Blockchain with Mining
+# Create a blockchain with difficulty 4
+# The hash must start with 4 leading zeros
+blockchain = Blockchain(difficulty=4)
+
+# Mine a few blocks with data
+blockchain.mine("Block 1 Data")
+blockchain.mine("Block 2 Data")
+blockchain.mine("Block 3 Data")
+
+# Display the blockchain details
+print("\nBlockchain:")
+
+for block in blockchain.chain:
+    print(
+        f"Index: {block.index}, "
+        f"Data: {block.data}, "
+        f"Hash: {block.hash}, "
+        f"Nonce: {block.nonce}, "
+        f"Previous Hash {block.previous_hash}"
+    )

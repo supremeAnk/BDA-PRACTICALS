@@ -1,0 +1,43 @@
+step1: create a new file Owned.sol.
+
+step2: 
+code:
+
+// SPDX-License-Identifier: MIT
+
+pragma solidity ^0.8.34;
+
+contract Owned {
+
+    address public owner;
+
+    // Set deployer as owner
+    constructor() {
+        owner = msg.sender;
+    }
+
+    // Modifier to restrict access to owner only
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not the owner");
+        _;
+    }
+
+    // Example: Owner can change a value
+    uint public data;
+
+    function setData(uint _data) public onlyOwner {
+        data = _data;
+    }
+
+    // Anyone can read data
+    function getData() public view returns (uint) {
+        return data;
+    }
+
+    // Owner can transfer ownership
+    function transferOwnership(address newOwner) public onlyOwner {
+        require(newOwner != address(0), "Invalid address");
+        owner = newOwner;
+    }
+
+}

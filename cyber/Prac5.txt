@@ -1,0 +1,45 @@
+def calculate_bitcoins_mined(block_height):
+    """
+    Calculate the total number of Bitcoins mined based on the block height.
+
+    :param block_height: The current height of the blockchain (number of blocks mined).
+    :return: Total Bitcoins mined so far.
+    """
+
+    total_bitcoins = 0
+
+    current_block_reward = 50  # Initial block reward in BTC
+
+    blocks_per_halving = 210000  # Number of blocks between each halving
+
+    halving_count = 0
+
+    # Loop through each halving period until the block height is reached
+    while block_height > 0:
+
+        # Determine how many blocks are in the current halving period
+        blocks_in_period = min(block_height, blocks_per_halving)
+
+        # Add the total Bitcoins mined in this period
+        total_bitcoins += blocks_in_period * current_block_reward
+
+        # Update block height to remove the blocks in this halving period
+        block_height -= blocks_in_period
+
+        # Halve the block reward for the next period
+        current_block_reward /= 2
+
+        halving_count += 1
+
+    return total_bitcoins
+
+
+# Example usage:
+current_block_height = 800000  # Approx. current Bitcoin block height
+
+bitcoins_mined = calculate_bitcoins_mined(current_block_height)
+
+print(
+    f"Total Bitcoins mined at block height {current_block_height}: "
+    f"{bitcoins_mined:.2f} BTC"
+)

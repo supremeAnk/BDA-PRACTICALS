@@ -1,0 +1,19 @@
+1. To demonstrate a simple client class that generates the private and public key ledger by using the built in Python RSA algorithm and test it.
+
+2. Create a mining function and test it for blockchain in python.
+
+3. Write Hello World smart contract in a higher programming language (Solidity).
+
+4. Find the exchange rate of cryptocurrencies with necessary data.
+
+5. Find the number of bitcoins by applying the equation over the defined values.
+
+6. Develop and test smart contracts on local Blockchain.(Solidity).
+
+7. Implementing Elliptic Curve Digital Signature Algorithm (ECDSA) in python.
+
+8. To implement and execute a Voting System smart contract in Solidity using Remix IDE, where users can vote for candidates and check their vote counts. (Solidity)
+
+9. To implement an Ownership smart contract in Solidity, where only the owner can perform specific actions, and ownership can be transferred securely. (Solidity)
+
+10. To demonstrate the use of cryptographic hash functions (SHA256) in Solidity for ensuring data integrity and verification on the blockchain. (Solidity)

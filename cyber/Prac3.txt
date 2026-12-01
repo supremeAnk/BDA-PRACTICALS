@@ -1,0 +1,17 @@
+1. go to remix ide.
+2. create a file HelloWorld.sol
+code:
+
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.34;
+
+contract helloworld {
+
+    function sayhelloworld() public pure returns (string memory)
+    {
+        return "Hello WOrld!";
+    }
+}
+
+3. select appropriate compiler version.
+4. deploy
